@@ -1,0 +1,579 @@
+import json
+import os
+import urllib.request
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from pixelkit import (
+    COMMON_STYLE,
+    FONT,
+    PALETTE as C,
+    advance,
+    pixel_frame,
+    pixel_text,
+    sprite,
+    sprite_size,
+    svg_open,
+    text_width,
+    wrap,
+)
+import make_banner
+
+W = 840
+OUT = os.path.join(os.path.dirname(__file__), "..", "assets")
+
+
+INTRO = (
+    "HI, I'M PHILIPP! I STUDY COMPUTER SCIENCE AND BUILD WEB APPS, TOOLS AND "
+    "SMALL GAMES. RIGHT NOW I'M BUILDING AN APP THAT TURNS STRENGTH TRAINING INTO AN RPG."
+)
+
+GITHUB_USER = "PhiMan5"
+MAX_QUESTS = 4
+EXCLUDE = {"PhiMan5"}
+REVEAL = set()
+
+PROJECTS = {
+    "gym-rpg": {
+        "title": "GYMRPG",
+        "status": ("PLAYABLE", "#5fc8d8"),
+        "desc": "REAL GYM WORKOUTS POWER AN RPG: AI COACH, BOSS FIGHTS IN 3D OR PIXEL ART, "
+        "RAIDS AND DUELS WITH FRIENDS.",
+        "stack": "REACT · THREE.JS · BLENDER · TYPESCRIPT",
+        "icon": "island",
+        "link": "https://phiman5.github.io/gym-rpg/",
+    },
+    "IdeaCheck": {
+        "title": "IDEACHECK",
+        "status": ("IN PROGRESS", C["gold"]),
+        "desc": "AN HONEST CHECK FOR BUSINESS IDEAS: MARKET SIZE, RISK SCORE, COSTS, "
+        "BREAK-EVEN AND THREE SCENARIOS.",
+        "stack": "JAVASCRIPT",
+        "icon": "bulb",
+    },
+    "PSE_Prototype": {
+        "title": "ΔFLOW STUDIO",
+        "status": ("PROTOTYPE", C["muted"]),
+        "desc": "UNI PROJECT: BUILD AND VISUALIZE INCREMENTAL DATA PIPELINES "
+        "FROM DIFFERENTIAL OPERATORS.",
+        "stack": "REACT · TAILWIND · VITE",
+        "icon": "flow",
+    },
+}
+
+ACTIVE_STATUS = ("LIVE", C["green"])
+DEFAULT_STATUS = ("IN PROGRESS", C["gold"])
+SECRET = {
+    "title": "PRIVATE QUEST",
+    "status": ("PRIVATE", C["muted"]),
+    "desc": "THIS QUEST IS STILL SECRET. IT WILL BE REVEALED ONCE THE REPO GOES PUBLIC.",
+    "stack": "???",
+    "icon": "lock",
+    "banner": "PRIVATE",
+}
+STATE_FILE = os.path.join(os.path.dirname(__file__), "quests_state.json")
+README = os.path.join(os.path.dirname(__file__), "..", "README.md")
+
+
+def clean(text, limit=None):
+    text = (text or "").upper()
+    for a, b in {"Ä": "AE", "Ö": "OE", "Ü": "UE", "ß": "SS", "_": " ", "—": "-", "–": "-"}.items():
+        text = text.replace(a, b)
+    text = "".join(ch if ch in FONT else " " for ch in text)
+    text = " ".join(text.split())
+    if limit and len(text) > limit:
+        text = text[: limit - 3].rsplit(" ", 1)[0] + "..."
+    return text
+
+
+def fetch_repos(token):
+    req = urllib.request.Request(
+        "https://api.github.com/user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=100",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "profile-builder",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        repos = json.load(r)
+    repos = [
+        r for r in repos
+        if not r["fork"] and not r["archived"] and r["name"] not in EXCLUDE
+    ]
+    repos.sort(key=lambda r: r["pushed_at"] or "", reverse=True)
+    out = []
+    for r in repos[:MAX_QUESTS]:
+        if r["private"] and r["name"] not in REVEAL:
+            out.append({"secret": True, "pushed_at": r["pushed_at"]})
+        else:
+            out.append({
+                "secret": False,
+                "pushed_at": r["pushed_at"],
+                "name": r["name"],
+                "description": r["description"],
+                "language": r["language"],
+                "url": r["html_url"],
+                "homepage": r["homepage"],
+            })
+    return out
+
+
+def load_quests():
+    token = os.environ.get("QUESTS_TOKEN")
+    if token:
+        quests = fetch_repos(token)
+        with open(STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump({"quests": quests}, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        return quests
+    with open(STATE_FILE, encoding="utf-8") as f:
+        return json.load(f)["quests"]
+
+
+def quest_view(entry, active):
+    if entry["secret"]:
+        v = dict(SECRET, link=None)
+    else:
+        p = PROJECTS.get(entry["name"], {})
+        title = p.get("title") or clean(entry["name"].replace("-", " "))
+        v = {
+            "title": title,
+            "status": p.get("status", DEFAULT_STATUS),
+            "desc": p.get("desc") or clean(entry.get("description"), 160) or "NO DESCRIPTION YET.",
+            "stack": p.get("stack") or clean(entry.get("language")),
+            "icon": p.get("icon", "chest"),
+            "link": p.get("link") or entry.get("homepage") or entry["url"],
+            "banner": title,
+        }
+    if active:
+        v["status"] = ACTIVE_STATUS
+    return v
+
+
+ISLAND = make_banner.ISLAND
+ISLAND_COLORS = {"r": C["red"], "w": C["cream"], "g": C["green"], "d": "#6b4a3a"}
+
+BULB = [
+    "...YYYYY...",
+    "..YWYYYYY..",
+    ".YWYYYYYYY.",
+    ".YWYYYYYYY.",
+    ".YYYYYYYYY.",
+    ".YYYYYYYYY.",
+    "..YYYYYYY..",
+    "...YYYYY...",
+    "....YYY....",
+    "...GGGGG...",
+    "...ggggg...",
+    "...GGGGG...",
+    "....ggg....",
+]
+BULB_COLORS = {"Y": C["gold_light"], "W": "#ffffff", "G": "#9a93b5", "g": "#5f587d"}
+
+FLOW = [
+    "CCC.............",
+    "CCCLLLLL........",
+    "CCC....L........",
+    ".......L....PPP.",
+    ".......LLLLLPPP.",
+    ".......L....PPP.",
+    "GGG....L........",
+    "GGGLLLLL........",
+    "GGG.............",
+]
+FLOW_COLORS = {"C": "#5fc8d8", "G": C["green"], "P": C["gold"], "L": C["muted"]}
+
+LOCK = [
+    "...gggg...",
+    "..g....g..",
+    "..g....g..",
+    "..g....g..",
+    ".YYYYYYYY.",
+    ".YWYYYYYY.",
+    ".YYYkkYYY.",
+    ".YYYkkYYY.",
+    ".YYYYkYYY.",
+    ".YYYYYYYY.",
+    ".OOOOOOOO.",
+]
+LOCK_COLORS = {"g": "#9a93b5", "Y": C["gold"], "W": C["gold_light"], "k": C["panel_dark"], "O": C["gold_dark"]}
+
+CHEST = [
+    ".BBBBBBBBBB.",
+    "BbbbbbbbbbbB",
+    "BbbbbbbbbbbB",
+    "GGGGGGGGGGGG",
+    "BbbbbGGbbbbB",
+    "BbbbbGGbbbbB",
+    "BbbbbbbbbbbB",
+    "BBBBBBBBBBBB",
+]
+CHEST_COLORS = {"B": "#5a3e31", "b": "#9a6a3a", "G": C["gold"]}
+
+HERO = [
+    "....HHHH....",
+    "...HHHHHH...",
+    "..RRRRRRRR..",
+    "..HSSSSSSH..",
+    "..SSESSESS..",
+    "..SSSSSSSS..",
+    "...SSMMSS...",
+    "....SSSS....",
+    "..TTTTTTTT..",
+    ".TTTTTTTTTT.",
+    ".TTTTTTTTTT.",
+    ".SS.TTTT.SS.",
+    "....PPPP....",
+    "....PP.PP...",
+]
+HERO_COLORS = {
+    "H": "#4a2f22", "R": C["red"], "S": "#f0c39a", "E": "#1b1530",
+    "M": "#b5654d", "T": C["gold"], "P": "#3d3566",
+}
+
+ICON_QUEST = ["..GGG..", "..GGG..", "..GGG..", "..GGG..", "...G...", ".......", "..GGG.."]
+ICON_BAG = [
+    "...BBBB...",
+    "..B....B..",
+    ".BBBBBBBB.",
+    "BBBBBBBBBB",
+    "BBBGGBBBBB",
+    "BBBGGBBBBB",
+    "BBBBBBBBBB",
+    ".BBBBBBBB.",
+]
+ICON_BOOK = [
+    "BBBBBBBBB",
+    "BPPPPPPPB",
+    "BPDDDDDPB",
+    "BPPPPPPPB",
+    "BPDDDDPPB",
+    "BPPPPPPPB",
+    "BBBBBBBBB",
+]
+ICON_COLORS = {"G": C["gold"], "B": "#9a6a3a", "P": C["cream"], "D": C["muted"]}
+
+ITEMS = [
+    ("TYPESCRIPT", "typescript-original.svg", None),
+    ("JAVASCRIPT", "javascript-original.svg", None),
+    ("REACT", "react-original.svg", None),
+    ("VUE", "vuejs-original.svg", None),
+    ("VITE", "vitejs-original.svg", None),
+    ("TAILWIND", "tailwindcss-original.svg", None),
+    ("THREE.JS", "threejs-original.svg", "#ffffff"),
+    ("BLENDER", "blender-original.svg", None),
+    ("GIT", "git-original.svg", None),
+]
+LOGOS = os.path.join(os.path.dirname(__file__), "logos")
+
+
+def embed_logo(file, x, y, size, prefix, fill=None):
+    import re
+
+    src = open(os.path.join(LOGOS, file), encoding="utf-8").read()
+    view_box = re.search(r'viewBox="([^"]+)"', src).group(1)
+    inner = src[src.index(">", src.index("<svg")) + 1: src.rindex("</svg>")]
+    if fill:
+        inner = inner.replace('color="#000"', f'color="{fill}"')
+    ids = re.findall(r'id="([^"]+)"', inner)
+    for i in ids:
+        inner = inner.replace(f'id="{i}"', f'id="{prefix}{i}"')
+        inner = inner.replace(f"url(#{i})", f"url(#{prefix}{i})")
+        inner = inner.replace(f'href="#{i}"', f'href="#{prefix}{i}"')
+    fill_attr = f' fill="{fill}"' if fill else ""
+    return (
+        f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{view_box}" '
+        f'shape-rendering="geometricPrecision"><g{fill_attr}>{inner}</g></svg>'
+    )
+
+
+def write(name, parts):
+    path = os.path.join(OUT, name)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts) + "\n</svg>\n")
+    print("geschrieben:", os.path.normpath(path))
+
+
+def centered_sprite(rows, colors, box_x, box_y, box_w, box_h, px):
+    sw, sh = sprite_size(rows, px)
+    return sprite(rows, box_x + (box_w - sw) // 2, box_y + (box_h - sh) // 2, px, colors)
+
+
+def shine(card_id, x, y, w, h, dur=7):
+    return (
+        f'<clipPath id="{card_id}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath>'
+        f'<g clip-path="url(#{card_id})"><polygon points="0,{y} 40,{y} {40 - h},{y + h} {-h},{y + h}" '
+        f'fill="#ffffff" opacity="0.06">'
+        f'<animateTransform attributeName="transform" type="translate" values="-200 0;{W + 200} 0;{W + 200} 0" '
+        f'keyTimes="0;0.35;1" dur="{dur}s" repeatCount="indefinite"/></polygon></g>'
+    )
+
+
+def build_intro():
+    px, gap = 3, 1
+    adv = advance(px, gap)
+    text_x = 176
+    max_chars = (W - text_x - 40) // adv
+    lines = wrap(INTRO, max_chars)
+    line_h = 7 * px + 12
+    box_y = 22
+    box_h = max(150, 40 + len(lines) * line_h + 16)
+    h = box_y + box_h + 8
+
+    parts = [svg_open(W, h, "Dialog box: " + INTRO.capitalize(), COMMON_STYLE)]
+    parts.append(pixel_frame(8, box_y, W - 16, box_h, 4, C["cream"], C["panel"], C["muted"]))
+
+    pf = 112
+    parts.append(pixel_frame(32, box_y + 22, pf, pf, 4, C["line"], C["panel_dark"]))
+    hero_w, hero_h = sprite_size(HERO, 6)
+    hx, hy = 32 + (pf - hero_w) // 2, box_y + 22 + (pf - hero_h) // 2
+    parts.append(f'<g class="bob">{sprite(HERO, hx, hy, 6, HERO_COLORS)}')
+    for col in (4, 7):
+        parts.append(
+            f'<rect x="{hx + col * 6}" y="{hy + 4 * 6}" width="6" height="6" fill="{HERO_COLORS["S"]}" opacity="0">'
+            '<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.5;1" dur="0.25s" '
+            'begin="2s;blink.end+3.5s" id="' + ("blink" if col == 4 else "blink2") + '"/></rect>'
+        )
+    parts.append("</g>")
+
+    name = "PHILIPP"
+    nw = text_width(name, 3) + 28
+    parts.append(pixel_frame(36, 6, nw, 34, 4, C["cream"], C["panel_dark"]))
+    parts.append(pixel_text(name, 50, 13, 3, C["gold"]))
+
+    t, speed = 0.4, 0.035
+    ty = box_y + 30
+    for i, line in enumerate(lines):
+        n = len(line)
+        widths = ";".join(str(k * adv) for k in range(n + 1))
+        dur = n * speed
+        parts.append(
+            f'<clipPath id="tl{i}"><rect x="{text_x}" y="{ty + i * line_h - 2}" width="0" height="{7 * px + 4}">'
+            f'<animate attributeName="width" values="{widths}" calcMode="discrete" dur="{dur:.2f}s" '
+            f'begin="{t:.2f}s" fill="freeze"/></rect></clipPath>'
+        )
+        parts.append(
+            f'<g clip-path="url(#tl{i})">{pixel_text(line, text_x, ty + i * line_h, px, C["cream"], gap)}</g>'
+        )
+        t += dur + 0.15
+
+    arrow = ["#####", ".###.", "..#.."]
+    ax, ay = W - 52, box_y + box_h - 30
+    parts.append(
+        f'<g opacity="0">{sprite(arrow, ax, ay, 4, {"#": C["gold"]})}'
+        f'<set attributeName="opacity" to="1" begin="{t:.2f}s"/>'
+        f'<animateTransform attributeName="transform" type="translate" values="0 0;0 4;0 0" '
+        f'calcMode="discrete" dur="0.8s" begin="{t:.2f}s" repeatCount="indefinite"/></g>'
+    )
+    write("intro.svg", parts)
+
+
+def build_header(file, title, icon, colors):
+    h = 64
+    parts = [svg_open(W, h, title.capitalize(), COMMON_STYLE + "@keyframes da{to{stroke-dashoffset:-32}}"
+                      ".da{animation:da 1.6s linear infinite}")]
+    iw, ih = sprite_size(icon, 4)
+    parts.append(f'<g class="bob">{sprite(icon, 12, (h - ih) // 2, 4, colors)}</g>')
+    tx = 12 + iw + 20
+    parts.append(pixel_text(title, tx + 3, 21 + 3, 4, C["panel_dark"]))
+    parts.append(pixel_text(title, tx, 21, 4, C["gold"]))
+    lx = tx + text_width(title, 4) + 24
+    parts.append(
+        f'<line class="da" x1="{lx}" y1="{h // 2 + 2}" x2="{W - 12}" y2="{h // 2 + 2}" stroke="{C["muted"]}" '
+        'stroke-width="4" stroke-dasharray="8 8"/>'
+    )
+    write(file, parts)
+
+
+def quest_icon(kind, bx, by, bs):
+    if kind == "island":
+        return f'<g class="fl">{centered_sprite(ISLAND, ISLAND_COLORS, bx, by, bs, bs, 4)}</g>'
+    if kind == "bulb":
+        out = [f'<g class="bob">{centered_sprite(BULB, BULB_COLORS, bx, by, bs, bs, 6)}</g>']
+        cx, cy = bx + bs // 2, by + 18
+        rays = [(-42, 0), (36, 0), (-34, -26), (28, -26), (-3, -34)]
+        for i, (dx, dy) in enumerate(rays):
+            out.append(
+                f'<rect class="s" x="{cx + dx}" y="{cy + dy + 20}" width="6" height="6" fill="{C["gold_light"]}" '
+                f'style="animation-duration:1.6s;animation-delay:-{i * 0.3:.1f}s"/>'
+            )
+        return "".join(out)
+    if kind == "flow":
+        px = 5
+        sw, sh = sprite_size(FLOW, px)
+        ox, oy = bx + (bs - sw) // 2, by + (bs - sh) // 2
+        out = [sprite(FLOW, ox, oy, px, FLOW_COLORS)]
+        path = [(3, 1), (7, 1), (7, 4), (11, 4)]
+        path2 = [(3, 7), (7, 7), (7, 4), (11, 4)]
+        for i, pts in enumerate((path, path2)):
+            vals = ";".join(f"{ox + c * px} {oy + r * px}" for c, r in pts)
+            out.append(
+                f'<rect width="{px}" height="{px}" fill="#ffffff" opacity="0">'
+                f'<set attributeName="opacity" to="1" begin="{i}s"/>'
+                f'<animateTransform attributeName="transform" type="translate" values="{vals}" '
+                f'dur="2s" begin="{i}s" repeatCount="indefinite"/></rect>'
+            )
+        return "".join(out)
+    if kind == "lock":
+        return f'<g class="bob">{centered_sprite(LOCK, LOCK_COLORS, bx, by, bs, bs, 6)}</g>'
+    if kind == "chest":
+        return f'<g class="bob">{centered_sprite(CHEST, CHEST_COLORS, bx, by, bs, bs, 6)}</g>'
+    raise ValueError(kind)
+
+
+def build_quest(idx, q):
+    px, gap = 3, 1
+    adv = advance(px, gap)
+    tx = 158
+    max_chars = (W - tx - 28) // adv
+    lines = wrap(q["desc"], max_chars)
+    line_h = 7 * px + 9
+    desc_y = 90
+    stack_y = desc_y + len(lines) * line_h + 6
+    h = max(156, stack_y + 14 + 26)
+
+    status = q["status"]
+    desc = ". ".join(x.strip().capitalize() for x in q["desc"].lower().split(". "))
+    label = f"Quest {idx + 1}: {q['title'].title()} ({status[0].lower()}). {desc}"
+    parts = [svg_open(W, h, label, COMMON_STYLE)]
+    parts.append(pixel_frame(4, 4, W - 8, h - 8, 4, "#4b3a7a", C["panel"], C["muted"]))
+    parts.append(shine(f"q{idx}", 8, 8, W - 16, h - 16, dur=7 + idx))
+
+    bs = 112
+    by = (h - bs) // 2
+    parts.append(pixel_frame(22, by, bs, bs, 4, C["line"], C["panel_dark"]))
+    parts.append(quest_icon(q["icon"], 22, by, bs))
+
+    parts.append(pixel_text(f"QUEST 0{idx + 1}", tx, 24, 2, C["muted"]))
+    parts.append(pixel_text(q["title"], tx, 42, 4, C["gold"]))
+
+    st, col = status
+    sw = text_width(st, 2)
+    sx = W - 28 - sw
+    parts.append(pixel_frame(sx - 30, 18, sw + 44, 28, 2, col, C["panel_dark"]))
+    parts.append(f'<rect class="bl" x="{sx - 20}" y="{18 + 10}" width="8" height="8" fill="{col}" '
+                 'style="animation-duration:1.4s"/>')
+    parts.append(pixel_text(st, sx, 25, 2, col))
+
+    for i, line in enumerate(lines):
+        parts.append(pixel_text(line, tx, desc_y + i * line_h, px, "#e6dcf5", gap))
+    parts.append(pixel_text(q["stack"], tx, stack_y, 2, C["muted"]))
+    write(f"quest-{idx + 1}.svg", parts)
+    return label
+
+
+def build_inventory():
+    cols, slot = 5, 100
+    pad = 24
+    cell_w = (W - 2 * pad) / cols
+    row_h = slot + 44
+    rows = 2
+    h = pad + rows * row_h + 8
+    names = ", ".join(n.title() for n, *_ in ITEMS)
+    parts = [svg_open(W, h, "Inventory: " + names, COMMON_STYLE)]
+    parts.append(pixel_frame(4, 4, W - 8, h - 8, 4, "#4b3a7a", C["panel"], C["muted"]))
+
+    slots = []
+    entries = list(ITEMS) + [("???", None, None)]
+    for i, (name, logo, tint) in enumerate(entries):
+        r, c = divmod(i, cols)
+        sx = round(pad + c * cell_w + (cell_w - slot) / 2)
+        sy = pad + r * row_h
+        slots.append((sx, sy))
+        parts.append(pixel_frame(sx, sy, slot, slot, 4, C["line"], C["panel_dark"]))
+        if logo:
+            size = 60
+            parts.append(
+                f'<g class="bob" style="animation-delay:-{i * 0.27:.2f}s">'
+                f'{embed_logo(logo, sx + (slot - size) // 2, sy + (slot - size) // 2, size, f"l{i}", tint)}</g>'
+            )
+        else:
+            q = pixel_text("?", sx + (slot - 30) // 2, sy + (slot - 42) // 2, 6, C["muted"])
+            parts.append(f'<g opacity="0.6">{q}<animate attributeName="opacity" values="0.25;0.7;0.25" '
+                         'dur="2.5s" repeatCount="indefinite"/></g>')
+        lw = text_width(name, 2)
+        parts.append(pixel_text(name, round(sx + (slot - lw) / 2), sy + slot + 14, 2,
+                                C["muted"] if logo is None else C["cream"]))
+
+    n = len(ITEMS)
+    step = 1.4
+    vals = ";".join(f"{x - 8} {y - 8}" for x, y in slots[:n])
+    keys = ";".join(f"{k / n:.4f}" for k in range(n))
+    s = slot + 16
+    k = 14
+    corners = (
+        f"M0 0h{k}v4h-{k - 4}v{k - 4}h-4z"
+        f"M{s} 0h-{k}v4h{k - 4}v{k - 4}h4z"
+        f"M0 {s}h{k}v-4h-{k - 4}v-{k - 4}h-4z"
+        f"M{s} {s}h-{k}v-4h{k - 4}v-{k - 4}h4z"
+    )
+    parts.append(
+        f'<g><path d="{corners}" fill="{C["gold"]}"/>'
+        f'<animateTransform attributeName="transform" type="translate" values="{vals}" keyTimes="{keys}" '
+        f'calcMode="discrete" dur="{n * step}s" repeatCount="indefinite"/></g>'
+    )
+    write("inventory.svg", parts)
+
+
+def build_footer():
+    h = 56
+    msg = "EVERY COMMIT EARNS XP"
+    tw = text_width(msg, 3)
+    parts = [svg_open(W, h, "Every commit earns XP", COMMON_STYLE)]
+    tx = (W - tw) // 2
+    parts.append(pixel_text(msg, tx, (h - 21) // 2, 3, C["muted"]))
+    full = ["..gggg..", ".gGGGGg.", "gGGLGGGg", "gGGLGGGg", "gGGLGGGg", "gGGLGGGg", ".gGGGGg.", "..gggg.."]
+    half = ["...gg...", "..gGGg..", "..gGLg..", "..gGLg..", "..gGLg..", "..gGLg..", "..gGGg..", "...gg..."]
+    thin = ["...gg..."] * 8
+    cols = {"g": C["gold_dark"], "G": C["gold"], "L": C["gold_light"]}
+    frames = [(full, "1;0;0;0"), (half, "0;1;0;1"), (thin, "0;0;1;0")]
+    for cx in (tx - 56, tx + tw + 24):
+        for rows_, vals in frames:
+            parts.append(
+                f'<g opacity="{vals[0]}">{sprite(rows_, cx, (h - 32) // 2, 4, cols)}'
+                f'<animate attributeName="opacity" values="{vals}" calcMode="discrete" dur="0.8s" '
+                'repeatCount="indefinite"/></g>'
+            )
+    write("footer.svg", parts)
+
+
+def update_readme(cards):
+    start, end = "<!-- QUESTS:START -->", "<!-- QUESTS:END -->"
+    lines = []
+    for i, (view, alt) in enumerate(cards):
+        img = f'<img src="assets/quest-{i + 1}.svg" alt="{alt}" width="100%">'
+        lines.append(f'<a href="{view["link"]}">{img}</a>' if view["link"] else img)
+    with open(README, encoding="utf-8") as f:
+        text = f.read()
+    a, b = text.index(start) + len(start), text.index(end)
+    text = text[:a] + "\n" + "\n".join(lines) + "\n" + text[b:]
+    with open(README, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    quests = load_quests()
+    views = [quest_view(e, active=(i == 0)) for i, e in enumerate(quests)]
+    print("aktive Quest:", views[0]["banner"] if views else "-")
+    make_banner.main(os.path.join(OUT, "banner.svg"), views[0]["banner"] if views else "???")
+    build_intro()
+    build_header("header-quests.svg", "ACTIVE QUESTS", ICON_QUEST, ICON_COLORS)
+    build_header("header-inventory.svg", "INVENTORY", ICON_BAG, ICON_COLORS)
+    build_header("header-logbook.svg", "LOGBOOK", ICON_BOOK, ICON_COLORS)
+    cards = [(v, build_quest(i, v)) for i, v in enumerate(views)]
+    for f in os.listdir(OUT):
+        if f.startswith("quest-") and f.endswith(".svg"):
+            n = f[len("quest-"):-len(".svg")]
+            if not n.isdigit() or int(n) > len(cards):
+                os.remove(os.path.join(OUT, f))
+    update_readme(cards)
+    build_inventory()
+    build_footer()
+
+
+if __name__ == "__main__":
+    random.seed(5)
+    main()

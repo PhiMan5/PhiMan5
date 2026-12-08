@@ -1,0 +1,38 @@
+name: Quests aktualisieren
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Grafiken neu erzeugen
+        env:
+          QUESTS_TOKEN: ${{ secrets.QUESTS_TOKEN }}
+        run: |
+          if [ -z "$QUESTS_TOKEN" ]; then
+            echo "::error::Secret QUESTS_TOKEN fehlt. Unter Settings → Secrets and variables → Actions als Repository secret anlegen."
+            exit 1
+          fi
+          python3 tools/build_profile.py
+
+      - name: Committen, wenn sich etwas geändert hat
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -A assets README.md tools/quests_state.json
+          if git diff --cached --quiet; then
+            echo "Keine Änderung."
+          else
+            git commit -m "Quests aktualisiert"
+            git push
+          fi
