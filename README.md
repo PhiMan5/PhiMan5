@@ -12,6 +12,7 @@
 <img src="assets/quest-1.svg" alt="Quest 1: Private Quest (live). This quest is still secret. It will be revealed once the repo goes public." width="100%">
 <img src="assets/quest-2.svg" alt="Quest 2: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
 <img src="assets/quest-3.svg" alt="Quest 3: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
+<img src="assets/quest-4.svg" alt="Quest 4: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
 <!-- QUESTS:END -->
 
 <img src="assets/header-inventory.svg" alt="Inventory" width="100%">
@@ -20,7 +21,7 @@
 
 <img src="assets/header-logbook.svg" alt="Logbook" width="100%">
 
-<img src="assets/logbook.svg" alt="Logbook" width="100%">
+<img src="assets/logbook.svg" alt="Logbook: 204 contributions in the last year, current streak 4 days, best streak 6 days" width="100%">
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/PhiMan5/PhiMan5/output/contribution-snake.svg" alt="A golden snake eating the contribution graph" width="100%">
