@@ -20,9 +20,7 @@
 
 <img src="assets/header-logbook.svg" alt="Logbook" width="100%">
 
-<p align="center">
-  <img src="https://streak-stats.demolab.com?user=PhiMan5&hide_border=true&background=1C1838&ring=F5B83D&fire=F5B83D&currStreakLabel=F5B83D&currStreakNum=F7ECD2&sideNums=F7ECD2&sideLabels=A99CC9&dates=A99CC9&stroke=3A2F5C" alt="GitHub streak">
-</p>
+<img src="assets/logbook.svg" alt="Logbook" width="100%">
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/PhiMan5/PhiMan5/output/contribution-snake.svg" alt="A golden snake eating the contribution graph" width="100%">

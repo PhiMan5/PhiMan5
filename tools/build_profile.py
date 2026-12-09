@@ -1,5 +1,7 @@
+import datetime
 import json
 import os
+import re
 import urllib.request
 import random
 import sys
@@ -120,16 +122,76 @@ def fetch_repos(token):
     return out
 
 
-def load_quests():
+MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
+
+def fetch_contributions(token):
+    query = (
+        "query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{"
+        "totalContributions weeks{contributionDays{date contributionCount}}}}}}"
+    )
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query, "variables": {"login": GITHUB_USER}}).encode(),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "profile-builder",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    cal = data["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    days = [(d["date"], d["contributionCount"]) for w in cal["weeks"] for d in w["contributionDays"]]
+    return logbook_stats(cal["totalContributions"], days)
+
+
+def logbook_stats(total, days):
+    days = sorted(days)
+    runs, start, end = [], None, None
+    for date, count in days:
+        if count > 0:
+            start = start or date
+            end = date
+        elif start:
+            runs.append((start, end))
+            start = None
+    if start:
+        runs.append((start, end))
+
+    def length(run):
+        return (datetime.date.fromisoformat(run[1]) - datetime.date.fromisoformat(run[0])).days + 1
+
+    today = days[-1][0] if days else None
+    yesterday = days[-2][0] if len(days) > 1 else None
+    current = next((r for r in runs if r[1] in (today, yesterday)), None)
+    best = max(runs, key=length) if runs else None
+    return {
+        "total": total,
+        "current": length(current) if current else 0,
+        "current_range": list(current) if current else None,
+        "best": length(best) if best else 0,
+        "best_range": list(best) if best else None,
+        "updated": today,
+    }
+
+
+def load_state():
+    state = {}
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE, encoding="utf-8") as f:
+            state = json.load(f)
     token = os.environ.get("QUESTS_TOKEN")
     if token:
-        quests = fetch_repos(token)
+        state["quests"] = fetch_repos(token)
+        try:
+            state["logbook"] = fetch_contributions(token)
+        except Exception as e:
+            print(f"warnung: Contributions nicht abrufbar ({e})")
         with open(STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump({"quests": quests}, f, indent=2, ensure_ascii=False)
+            json.dump(state, f, indent=2, ensure_ascii=False)
             f.write("\n")
-        return quests
-    with open(STATE_FILE, encoding="utf-8") as f:
-        return json.load(f)["quests"]
+    return state
 
 
 def quest_view(entry, active):
@@ -211,6 +273,44 @@ CHEST = [
     "BBBBBBBBBBBB",
 ]
 CHEST_COLORS = {"B": "#5a3e31", "b": "#9a6a3a", "G": C["gold"]}
+
+FLAME = [
+    "...R....",
+    "..RR....",
+    "..RYR...",
+    ".RRYR.R.",
+    ".RYYYRR.",
+    "RRYWYYRR",
+    "RYYWWYYR",
+    "RYWWWWYR",
+    ".RYWWYR.",
+    "..RRRR..",
+]
+FLAME_COLORS = {"R": "#e0562f", "Y": C["gold"], "W": C["gold_light"]}
+
+TROPHY = [
+    "G.GGGGGG.G",
+    "G.GLGGGG.G",
+    ".GGLGGGGG.",
+    "..GGGGGG..",
+    "...GGGG...",
+    "....GG....",
+    "....GG....",
+    "...GGGG...",
+    "..DDDDDD..",
+]
+TROPHY_COLORS = {"G": C["gold"], "L": C["gold_light"], "D": C["gold_dark"]}
+
+STAR = [
+    "....G....",
+    "...GGG...",
+    "GGGGLGGGG",
+    ".GGGLGGG.",
+    "..GGGGG..",
+    ".GGG.GGG.",
+    "GG.....GG",
+]
+STAR_COLORS = {"G": "#b9a7ff", "L": "#ffffff"}
 
 HERO = [
     "....HHHH....",
@@ -539,6 +639,90 @@ def build_footer():
     write("footer.svg", parts)
 
 
+def short_date(iso):
+    d = datetime.date.fromisoformat(iso)
+    return f"{MONTHS[d.month - 1]} {d.day}"
+
+
+def date_range(rng):
+    if not rng:
+        return "NO STREAK YET"
+    a, b = short_date(rng[0]), short_date(rng[1])
+    return a if a == b else f"{a} - {b}"
+
+
+def count_up(n, cx, y, px, color, begin=0.4, dur=1.2, frames=12):
+    out = []
+    values = []
+    for i in range(frames + 1):
+        v = round(n * i / frames)
+        if not values or values[-1] != v:
+            values.append(v)
+    step = dur / max(len(values) - 1, 1)
+    for i, v in enumerate(values):
+        text = str(v)
+        x = round(cx - text_width(text, px) / 2)
+        sets = []
+        if i > 0:
+            sets.append(f'<set attributeName="opacity" to="1" begin="{begin + i * step:.2f}s"/>')
+        if i < len(values) - 1:
+            sets.append(f'<set attributeName="opacity" to="0" begin="{begin + (i + 1) * step:.2f}s"/>')
+        out.append(f'<g opacity="{1 if i == 0 else 0}">{pixel_text(text, x, y, px, color)}{"".join(sets)}</g>')
+    return "".join(out)
+
+
+def build_logbook(lb):
+    h = 232
+    col_w = (W - 16) / 3
+    if lb:
+        label = (
+            f"Logbook: {lb['total']} contributions in the last year, current streak {lb['current']} days, "
+            f"best streak {lb['best']} days"
+        )
+    else:
+        label = "Logbook"
+    parts = [svg_open(W, h, label, COMMON_STYLE)]
+    parts.append(pixel_frame(4, 4, W - 8, h - 8, 4, "#4b3a7a", C["panel"], C["muted"]))
+    parts.append(shine("lb", 8, 8, W - 16, h - 16, dur=9))
+
+    cols = [
+        ("total", "CONTRIBUTIONS", "LAST 12 MONTHS", STAR, STAR_COLORS),
+        ("current", "CURRENT STREAK", date_range(lb and lb["current_range"]), FLAME, FLAME_COLORS),
+        ("best", "BEST STREAK", date_range(lb and lb["best_range"]), TROPHY, TROPHY_COLORS),
+    ]
+    for i, (key, title, sub, icon, colors) in enumerate(cols):
+        cx = 8 + col_w * i + col_w / 2
+        iw, ih = sprite_size(icon, 5)
+        ix, iy = round(cx - iw / 2), 28 + (50 - ih)
+        if key == "current":
+            flipped = [row[::-1] for row in icon]
+            for rows_, vals in ((icon, "1;0"), (flipped, "0;1")):
+                parts.append(
+                    f'<g opacity="{vals[0]}">{sprite(rows_, ix, iy, 5, colors)}'
+                    f'<animate attributeName="opacity" values="{vals}" calcMode="discrete" dur="0.5s" '
+                    'repeatCount="indefinite"/></g>'
+                )
+        else:
+            parts.append(f'<g class="bob" style="animation-delay:-{i * 0.6:.1f}s">{sprite(icon, ix, iy, 5, colors)}</g>')
+        if lb:
+            parts.append(count_up(lb[key], cx, 94, 6, C["gold"] if key != "total" else C["cream"]))
+        else:
+            parts.append(pixel_text("???", round(cx - text_width("???", 6) / 2), 94, 6, C["muted"]))
+        parts.append(pixel_text(title, round(cx - text_width(title, 2) / 2), 150, 2, C["cream"]))
+        parts.append(pixel_text(sub, round(cx - text_width(sub, 2) / 2), 172, 2, C["muted"]))
+        if i > 0:
+            x = round(8 + col_w * i)
+            parts.append(
+                f'<line x1="{x}" y1="36" x2="{x}" y2="190" stroke="{C["line"]}" stroke-width="4" '
+                'stroke-dasharray="8 8"/>'
+            )
+    if lb and lb.get("updated"):
+        up = f"UPDATED {short_date(lb['updated'])}"
+        parts.append(pixel_text(up, W - 28 - text_width(up, 2), h - 32, 2, "#6b5f94"))
+    write("logbook.svg", parts)
+    return label
+
+
 def update_readme(cards):
     start, end = "<!-- QUESTS:START -->", "<!-- QUESTS:END -->"
     lines = []
@@ -555,7 +739,8 @@ def update_readme(cards):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    quests = load_quests()
+    state = load_state()
+    quests = state.get("quests", [])
     views = [quest_view(e, active=(i == 0)) for i, e in enumerate(quests)]
     print("aktive Quest:", views[0]["banner"] if views else "-")
     make_banner.main(os.path.join(OUT, "banner.svg"), views[0]["banner"] if views else "???")
@@ -571,6 +756,12 @@ def main():
                 os.remove(os.path.join(OUT, f))
     update_readme(cards)
     build_inventory()
+    lb_label = build_logbook(state.get("logbook"))
+    with open(README, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r'(<img src="assets/logbook\.svg" alt=")[^"]*(")', lambda m: m.group(1) + lb_label + m.group(2), text)
+    with open(README, "w", encoding="utf-8") as f:
+        f.write(text)
     build_footer()
 
 
