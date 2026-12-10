@@ -50,6 +50,7 @@ FONT = {
     "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
     "(": ["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
     ")": [".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
+    "#": [".#.#.", ".#.#.", "#####", ".#.#.", "#####", ".#.#.", ".#.#."],
     "Δ": ["..#..", "..#..", ".#.#.", ".#.#.", "#...#", "#...#", "#####"],
 }
 
@@ -119,7 +120,7 @@ def wrap(text, max_chars):
 
 def svg_open(w, h, label, style=""):
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
         f'shape-rendering="crispEdges" role="img" aria-label="{label}">'
         + (f"<style>{style}</style>" if style else "")
     )

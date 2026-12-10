@@ -17,7 +17,7 @@
 
 <img src="assets/header-inventory.svg" alt="Inventory" width="100%">
 
-<img src="assets/inventory.svg" alt="Inventory: TypeScript, JavaScript, React, Vue, Vite, Tailwind, Three.js, Blender, Git" width="100%">
+<img src="assets/inventory.svg" alt="Inventory: Javascript, Typescript, Python, Css, Html, React, Vue, Vite, Tailwind, Three.Js, Blender, Git" width="100%">
 
 <img src="assets/header-logbook.svg" alt="Logbook" width="100%">
 

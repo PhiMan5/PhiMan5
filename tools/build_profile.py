@@ -89,9 +89,9 @@ def clean(text, limit=None):
     return text
 
 
-def fetch_repos(token):
+def api_get(url, token):
     req = urllib.request.Request(
-        "https://api.github.com/user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=100",
+        url,
         headers={
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
@@ -99,12 +99,19 @@ def fetch_repos(token):
         },
     )
     with urllib.request.urlopen(req, timeout=30) as r:
-        repos = json.load(r)
-    repos = [
-        r for r in repos
-        if not r["fork"] and not r["archived"] and r["name"] not in EXCLUDE
-    ]
+        return json.load(r)
+
+
+def fetch_owned_repos(token):
+    repos = api_get(
+        "https://api.github.com/user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=100", token
+    )
+    repos = [r for r in repos if not r["fork"] and not r["archived"] and r["name"] not in EXCLUDE]
     repos.sort(key=lambda r: r["pushed_at"] or "", reverse=True)
+    return repos
+
+
+def quests_from(repos):
     out = []
     for r in repos[:MAX_QUESTS]:
         if r["private"] and r["name"] not in REVEAL:
@@ -120,6 +127,23 @@ def fetch_repos(token):
                 "homepage": r["homepage"],
             })
     return out
+
+
+def languages_from(per_repo):
+    totals = {}
+    for langs in per_repo:
+        size = sum(langs.values()) or 1
+        for name, b in langs.items():
+            if b / size < LANGUAGE_MIN_SHARE:
+                continue
+            t = totals.setdefault(name, {"name": name, "repos": 0, "bytes": 0})
+            t["repos"] += 1
+            t["bytes"] += b
+    return sorted(totals.values(), key=lambda t: (-t["repos"], -t["bytes"], t["name"]))
+
+
+def fetch_languages(token, repos):
+    return languages_from(api_get(r["languages_url"], token) for r in repos)
 
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -183,7 +207,12 @@ def load_state():
             state = json.load(f)
     token = os.environ.get("QUESTS_TOKEN")
     if token:
-        state["quests"] = fetch_repos(token)
+        repos = fetch_owned_repos(token)
+        state["quests"] = quests_from(repos)
+        try:
+            state["languages"] = fetch_languages(token, repos)
+        except Exception as e:
+            print(f"warnung: Sprachen nicht abrufbar ({e})")
         try:
             state["logbook"] = fetch_contributions(token)
         except Exception as e:
@@ -355,17 +384,106 @@ ICON_BOOK = [
 ]
 ICON_COLORS = {"G": C["gold"], "B": "#9a6a3a", "P": C["cream"], "D": C["muted"]}
 
-ITEMS = [
-    ("TYPESCRIPT", "typescript-original.svg", None),
-    ("JAVASCRIPT", "javascript-original.svg", None),
-    ("REACT", "react-original.svg", None),
-    ("VUE", "vuejs-original.svg", None),
-    ("VITE", "vitejs-original.svg", None),
-    ("TAILWIND", "tailwindcss-original.svg", None),
-    ("THREE.JS", "threejs-original.svg", "#ffffff"),
-    ("BLENDER", "blender-original.svg", None),
-    ("GIT", "git-original.svg", None),
+LANGUAGES = {
+    "TypeScript": ("typescript-original.svg", "TYPESCRIPT"),
+    "JavaScript": ("javascript-original.svg", "JAVASCRIPT"),
+    "Python": ("python-original.svg", "PYTHON"),
+    "Java": ("java-original.svg", "JAVA"),
+    "C": ("c-original.svg", "C"),
+    "C++": ("cplusplus-original.svg", "C++"),
+    "C#": ("csharp-original.svg", "C#"),
+    "Go": ("go-original.svg", "GO"),
+    "Rust": ("rust-original.svg", "RUST"),
+    "Kotlin": ("kotlin-original.svg", "KOTLIN"),
+    "Swift": ("swift-original.svg", "SWIFT"),
+    "Dart": ("dart-original.svg", "DART"),
+    "Ruby": ("ruby-original.svg", "RUBY"),
+    "PHP": ("php-original.svg", "PHP"),
+    "Lua": ("lua-original.svg", "LUA"),
+    "R": ("r-original.svg", "R"),
+    "Scala": ("scala-original.svg", "SCALA"),
+    "Haskell": ("haskell-original.svg", "HASKELL"),
+    "Elixir": ("elixir-original.svg", "ELIXIR"),
+    "Erlang": ("erlang-original.svg", "ERLANG"),
+    "Clojure": ("clojure-original.svg", "CLOJURE"),
+    "Julia": ("julia-original.svg", "JULIA"),
+    "MATLAB": ("matlab-original.svg", "MATLAB"),
+    "Perl": ("perl-original.svg", "PERL"),
+    "Shell": ("bash-plain.svg", "SHELL"),
+    "PowerShell": ("powershell-original.svg", "POWERSHELL"),
+    "HTML": ("html5-original.svg", "HTML"),
+    "CSS": ("css3-original.svg", "CSS"),
+    "SCSS": ("sass-original.svg", "SCSS"),
+    "Sass": ("sass-original.svg", "SASS"),
+    "Vue": ("vuejs-original.svg", "VUE"),
+    "Svelte": ("svelte-original.svg", "SVELTE"),
+    "Jupyter Notebook": ("jupyter-original.svg", "JUPYTER"),
+    "Dockerfile": ("docker-original.svg", "DOCKER"),
+    "Zig": ("zig-original.svg", "ZIG"),
+    "OCaml": ("ocaml-original.svg", "OCAML"),
+    "F#": ("fsharp-original.svg", "F#"),
+    "Groovy": ("groovy-original.svg", "GROOVY"),
+    "Objective-C": ("objectivec-plain.svg", "OBJ-C"),
+    "GDScript": ("godot-original.svg", "GDSCRIPT"),
+    "Solidity": ("solidity-original.svg", "SOLIDITY"),
+    "Nix": ("nixos-original.svg", "NIX"),
+    "Elm": ("elm-original.svg", "ELM"),
+    "CoffeeScript": ("coffeescript-original.svg", "COFFEE"),
+    "Fortran": ("fortran-original.svg", "FORTRAN"),
+    "CMake": ("cmake-original.svg", "CMAKE"),
+    "TeX": ("latex-original.svg", "LATEX"),
+    "Astro": ("astro-original.svg", "ASTRO"),
+    "Gleam": ("gleam-original.svg", "GLEAM"),
+    "Nim": ("nim-original.svg", "NIM"),
+    "Crystal": ("crystal-original.svg", "CRYSTAL"),
+    "V": ("vlang-original.svg", "V"),
+    "Handlebars": ("handlebars-original.svg", "HANDLEBARS"),
+}
+HIDE_LANGUAGES = set()
+LANGUAGE_MIN_SHARE = 0.05
+FIXED_ITEMS = [
+    ("REACT", "react-original.svg"),
+    ("VUE", "vuejs-original.svg"),
+    ("VITE", "vitejs-original.svg"),
+    ("TAILWIND", "tailwindcss-original.svg"),
+    ("THREE.JS", "threejs-original.svg"),
+    ("BLENDER", "blender-original.svg"),
+    ("GIT", "git-original.svg"),
 ]
+MAX_ITEMS = 14
+
+
+def inventory_items(languages):
+    items, seen = [], set()
+    for lang in languages:
+        if lang["name"] in HIDE_LANGUAGES:
+            continue
+        logo, label = LANGUAGES.get(lang["name"], (None, clean(lang["name"], 12)))
+        if label and label not in seen:
+            items.append((label, logo))
+            seen.add(label)
+    for label, logo in FIXED_ITEMS:
+        if label not in seen:
+            items.append((label, logo))
+            seen.add(label)
+    return items[:MAX_ITEMS]
+
+
+def is_dark(svg):
+    import re
+
+    colors = re.findall(r'(?:fill|color|stop-color)[=:]\s*"?#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b', svg)
+    if not colors:
+        return True
+    lum = []
+    for c in colors:
+        if len(c) == 3:
+            c = "".join(ch * 2 for ch in c)
+        r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+        lum.append(0.2126 * r + 0.7152 * g + 0.0722 * b)
+    return max(lum) < 70
+
+
 LOGOS = os.path.join(os.path.dirname(__file__), "logos")
 
 
@@ -373,10 +491,16 @@ def embed_logo(file, x, y, size, prefix, fill=None):
     import re
 
     src = open(os.path.join(LOGOS, file), encoding="utf-8").read()
+    if fill is None and is_dark(src):
+        fill = "#ffffff"
     view_box = re.search(r'viewBox="([^"]+)"', src).group(1)
     inner = src[src.index(">", src.index("<svg")) + 1: src.rindex("</svg>")]
     if fill:
-        inner = inner.replace('color="#000"', f'color="{fill}"')
+        inner = re.sub(
+            r'(color|fill)="#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"',
+            lambda m: f'{m.group(1)}="{fill}"' if is_dark(f'fill="#{m.group(2)}"') else m.group(0),
+            inner,
+        )
     ids = re.findall(r'id="([^"]+)"', inner)
     for i in ids:
         inner = inner.replace(f'id="{i}"', f'id="{prefix}{i}"')
@@ -564,30 +688,39 @@ def build_quest(idx, q):
     return label
 
 
-def build_inventory():
+def build_inventory(items):
     cols, slot = 5, 100
     pad = 24
     cell_w = (W - 2 * pad) / cols
     row_h = slot + 44
-    rows = 2
+    entries = list(items) + [("???", None)]
+    rows = -(-len(entries) // cols)
     h = pad + rows * row_h + 8
-    names = ", ".join(n.title() for n, *_ in ITEMS)
-    parts = [svg_open(W, h, "Inventory: " + names, COMMON_STYLE)]
+    names = ", ".join(n.title() for n, _ in items)
+    label = "Inventory: " + names
+    parts = [svg_open(W, h, label, COMMON_STYLE)]
     parts.append(pixel_frame(4, 4, W - 8, h - 8, 4, "#4b3a7a", C["panel"], C["muted"]))
 
     slots = []
-    entries = list(ITEMS) + [("???", None, None)]
-    for i, (name, logo, tint) in enumerate(entries):
+    for i, (name, logo) in enumerate(entries):
         r, c = divmod(i, cols)
         sx = round(pad + c * cell_w + (cell_w - slot) / 2)
         sy = pad + r * row_h
         slots.append((sx, sy))
         parts.append(pixel_frame(sx, sy, slot, slot, 4, C["line"], C["panel_dark"]))
+        locked = i == len(entries) - 1
         if logo:
             size = 60
             parts.append(
                 f'<g class="bob" style="animation-delay:-{i * 0.27:.2f}s">'
-                f'{embed_logo(logo, sx + (slot - size) // 2, sy + (slot - size) // 2, size, f"l{i}", tint)}</g>'
+                f'{embed_logo(logo, sx + (slot - size) // 2, sy + (slot - size) // 2, size, f"l{i}")}</g>'
+            )
+        elif not locked:
+            short = name.replace(" ", "")[:3]
+            tw = text_width(short, 5)
+            parts.append(
+                f'<g class="bob" style="animation-delay:-{i * 0.27:.2f}s">'
+                f'{pixel_text(short, sx + (slot - tw) // 2, sy + (slot - 35) // 2, 5, C["gold"])}</g>'
             )
         else:
             q = pixel_text("?", sx + (slot - 30) // 2, sy + (slot - 42) // 2, 6, C["muted"])
@@ -595,9 +728,9 @@ def build_inventory():
                          'dur="2.5s" repeatCount="indefinite"/></g>')
         lw = text_width(name, 2)
         parts.append(pixel_text(name, round(sx + (slot - lw) / 2), sy + slot + 14, 2,
-                                C["muted"] if logo is None else C["cream"]))
+                                C["muted"] if locked else C["cream"]))
 
-    n = len(ITEMS)
+    n = len(items)
     step = 1.4
     vals = ";".join(f"{x - 8} {y - 8}" for x, y in slots[:n])
     keys = ";".join(f"{k / n:.4f}" for k in range(n))
@@ -615,6 +748,7 @@ def build_inventory():
         f'calcMode="discrete" dur="{n * step}s" repeatCount="indefinite"/></g>'
     )
     write("inventory.svg", parts)
+    return label
 
 
 def build_footer():
@@ -755,11 +889,12 @@ def main():
             if not n.isdigit() or int(n) > len(cards):
                 os.remove(os.path.join(OUT, f))
     update_readme(cards)
-    build_inventory()
+    inv_label = build_inventory(inventory_items(state.get("languages", [])))
     lb_label = build_logbook(state.get("logbook"))
     with open(README, encoding="utf-8") as f:
         text = f.read()
     text = re.sub(r'(<img src="assets/logbook\.svg" alt=")[^"]*(")', lambda m: m.group(1) + lb_label + m.group(2), text)
+    text = re.sub(r'(<img src="assets/inventory\.svg" alt=")[^"]*(")', lambda m: m.group(1) + inv_label + m.group(2), text)
     with open(README, "w", encoding="utf-8") as f:
         f.write(text)
     build_footer()
