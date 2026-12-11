@@ -26,10 +26,7 @@ W = 840
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets")
 
 
-INTRO = (
-    "HI, I'M PHILIPP! I STUDY COMPUTER SCIENCE AND BUILD WEB APPS, TOOLS AND "
-    "SMALL GAMES. RIGHT NOW I'M BUILDING AN APP THAT TURNS STRENGTH TRAINING INTO AN RPG."
-)
+INTRO = "HI, I'M PHILIPP! I STUDY COMPUTER SCIENCE AND BUILD WEB APPS, TOOLS AND SMALL GAMES."
 
 GITHUB_USER = "PhiMan5"
 MAX_QUESTS = 4
@@ -44,6 +41,7 @@ PROJECTS = {
         "RAIDS AND DUELS WITH FRIENDS.",
         "stack": "REACT · THREE.JS · BLENDER · TYPESCRIPT",
         "icon": "island",
+        "now": "BUILDING AN APP THAT TURNS STRENGTH TRAINING INTO AN RPG",
         "link": "https://phiman5.github.io/gym-rpg/",
     },
     "IdeaCheck": {
@@ -53,6 +51,7 @@ PROJECTS = {
         "BREAK-EVEN AND THREE SCENARIOS.",
         "stack": "JAVASCRIPT",
         "icon": "bulb",
+        "now": "BUILDING A TOOL THAT GIVES BUSINESS IDEAS AN HONEST CHECK",
     },
     "PSE_Prototype": {
         "title": "ΔFLOW STUDIO",
@@ -61,6 +60,7 @@ PROJECTS = {
         "FROM DIFFERENTIAL OPERATORS.",
         "stack": "REACT · TAILWIND · VITE",
         "icon": "flow",
+        "now": "WORKING ON A UNI PROJECT ABOUT INCREMENTAL DATA PIPELINES",
     },
     "rocket-league-ml-bot": {
         "title": "ROCKET LEAGUE ML BOT",
@@ -69,6 +69,7 @@ PROJECTS = {
         "PLUS A LIVE VIEW OF ITS BRAIN.",
         "stack": "PYTHON · PYTORCH · PPO · ROCKETSIM · RLBOT",
         "icon": "car",
+        "now": "TRAINING A BOT THAT TEACHES ITSELF ROCKET LEAGUE",
     },
 }
 
@@ -80,6 +81,7 @@ SECRET = {
     "desc": "THIS QUEST IS STILL SECRET. IT WILL BE REVEALED ONCE THE REPO GOES PUBLIC.",
     "stack": "???",
     "icon": "lock",
+    "now": "WORKING ON A SECRET PROJECT",
     "banner": "PRIVATE",
 }
 STATE_FILE = os.path.join(os.path.dirname(__file__), "quests_state.json")
@@ -243,6 +245,7 @@ def quest_view(entry, active):
             "desc": p.get("desc") or clean(entry.get("description"), 160) or "NO DESCRIPTION YET.",
             "stack": p.get("stack") or clean(entry.get("language")),
             "icon": p.get("icon", "chest"),
+            "now": p.get("now") or f"WORKING ON {title}",
             "link": p.get("link") or entry.get("homepage") or entry["url"],
             "banner": title,
         }
@@ -572,18 +575,28 @@ def shine(card_id, x, y, w, h, dur=7):
     )
 
 
-def build_intro():
+def sentence_case(text):
+    out = ". ".join(x.strip().capitalize() for x in text.lower().split(". "))
+    out = "! ".join(x[:1].upper() + x[1:] for x in out.split("! "))
+    out = re.sub(r"\bi'm\b", "I'm", out)
+    for word in ("Philipp", "Rocket League", "RPG", "GymRPG", "IdeaCheck"):
+        out = re.sub(re.escape(word), word, out, flags=re.IGNORECASE)
+    return out
+
+
+def build_intro(text):
     px, gap = 3, 1
     adv = advance(px, gap)
     text_x = 176
     max_chars = (W - text_x - 40) // adv
-    lines = wrap(INTRO, max_chars)
+    lines = wrap(text, max_chars)
     line_h = 7 * px + 12
     box_y = 22
     box_h = max(150, 40 + len(lines) * line_h + 16)
     h = box_y + box_h + 8
 
-    parts = [svg_open(W, h, "Dialog box: " + INTRO.capitalize(), COMMON_STYLE)]
+    label = sentence_case(text)
+    parts = [svg_open(W, h, "Dialog box: " + label, COMMON_STYLE)]
     parts.append(pixel_frame(8, box_y, W - 16, box_h, 4, C["cream"], C["panel"], C["muted"]))
 
     pf = 112
@@ -629,6 +642,7 @@ def build_intro():
         f'calcMode="discrete" dur="0.8s" begin="{t:.2f}s" repeatCount="indefinite"/></g>'
     )
     write("intro.svg", parts)
+    return label
 
 
 def build_header(file, title, icon, colors):
@@ -934,8 +948,11 @@ def main():
     quests = state.get("quests", [])
     views = [quest_view(e, active=(i == 0)) for i, e in enumerate(quests)]
     print("aktive Quest:", views[0]["banner"] if views else "-")
-    make_banner.main(os.path.join(OUT, "banner.svg"), views[0]["banner"] if views else "???")
-    build_intro()
+    active = views[0] if views else None
+    icon = quest_icon(active["icon"], 0, 0, 112) if active else None
+    make_banner.main(os.path.join(OUT, "banner.svg"), active["banner"] if active else "???", icon)
+    intro = INTRO + (f" RIGHT NOW I'M {active['now']}." if active else "")
+    intro_label = build_intro(intro)
     build_header("header-quests.svg", "ACTIVE QUESTS", ICON_QUEST, ICON_COLORS)
     build_header("header-inventory.svg", "INVENTORY", ICON_BAG, ICON_COLORS)
     build_header("header-logbook.svg", "LOGBOOK", ICON_BOOK, ICON_COLORS)
@@ -950,6 +967,7 @@ def main():
     lb_label = build_logbook(state.get("logbook"))
     with open(README, encoding="utf-8") as f:
         text = f.read()
+    text = re.sub(r'(<img src="assets/intro\.svg(?:\?v=[0-9a-f]*)?" alt=")[^"]*(")', lambda m: m.group(1) + intro_label + m.group(2), text)
     text = re.sub(r'(<img src="assets/logbook\.svg(?:\?v=[0-9a-f]*)?" alt=")[^"]*(")', lambda m: m.group(1) + lb_label + m.group(2), text)
     text = re.sub(r'(<img src="assets/inventory\.svg(?:\?v=[0-9a-f]*)?" alt=")[^"]*(")', lambda m: m.group(1) + inv_label + m.group(2), text)
     build_footer()

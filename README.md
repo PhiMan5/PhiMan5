@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg?v=9d554d7e" alt="Philipp: student who builds web apps, tools and small games" width="100%">
+  <img src="assets/banner.svg?v=a82c44ea" alt="Philipp: student who builds web apps, tools and small games" width="100%">
 </p>
 
 <p align="center">
-  <img src="assets/intro.svg?v=7e542ec6" alt="Hi, I'm Philipp! I study computer science and build web apps, tools and small games. Right now I'm building an app that turns strength training into an RPG." width="100%">
+  <img src="assets/intro.svg?v=84436815" alt="Hi, I'm Philipp! I study computer science and build web apps, tools and small games. Right now I'm training a bot that teaches itself Rocket League." width="100%">
 </p>
 
 <img src="assets/header-quests.svg?v=ef6749e9" alt="Active Quests" width="100%">

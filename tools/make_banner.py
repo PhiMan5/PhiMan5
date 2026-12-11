@@ -33,7 +33,7 @@ ISLAND = [
 ]
 
 
-def main(out_path, quest="GYMRPG"):
+def main(out_path, quest="GYMRPG", icon=None):
     rnd = random.Random(5)
     bg_top, bg_bot = "#14112b", "#2a1745"
     gold, gold_dark, cream, muted = "#f5b83d", "#b97a12", "#f7ecd2", "#a99cc9"
@@ -52,6 +52,8 @@ def main(out_path, quest="GYMRPG"):
         ".fl2{animation:fl 5s ease-in-out infinite;animation-delay:-2s}"
         "@keyframes bl{0%,49%{opacity:1}50%,100%{opacity:0}}"
         ".cur{animation:bl 1s steps(1) infinite}"
+        "@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}"
+        ".bob{animation:bob 2.4s steps(4) infinite}"
         "</style>",
         "</defs>",
         f'<rect width="{W}" height="{H}" rx="18" fill="url(#sky)"/>',
@@ -85,7 +87,10 @@ def main(out_path, quest="GYMRPG"):
     sub = "STUDENT · WEB APPS · TOOLS · SMALL GAMES"
     parts.append(pixel_text(sub, tx, ty + tpx * 7 + 30, 4, muted))
 
-    parts.append(sprite(DUMBBELL, tx, 232, 6, {"#": gold, "h": cream}))
+    if icon:
+        parts.append(f'<g transform="translate({tx - 8} 208) scale(0.66)">{icon}</g>')
+    else:
+        parts.append(sprite(DUMBBELL, tx, 232, 6, {"#": gold, "h": cream}))
 
     label = f"ACTIVE QUEST: {quest}"
     lx = tx + 15 * 6 + 24
