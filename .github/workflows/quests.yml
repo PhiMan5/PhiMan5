@@ -2,7 +2,7 @@ name: Quests aktualisieren
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
