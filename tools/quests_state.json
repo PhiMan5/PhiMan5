@@ -1,8 +1,13 @@
 {
   "quests": [
     {
-      "secret": true,
-      "pushed_at": "2026-12-10T22:45:55Z"
+      "secret": false,
+      "pushed_at": "2026-12-11T14:38:54Z",
+      "name": "rocket-league-ml-bot",
+      "description": null,
+      "language": "Python",
+      "url": "https://github.com/PhiMan5/rocket-league-ml-bot",
+      "homepage": null
     },
     {
       "secret": true,
@@ -18,11 +23,11 @@
     }
   ],
   "logbook": {
-    "total": 217,
-    "current": 5,
+    "total": 234,
+    "current": 6,
     "current_range": [
       "2026-12-06",
-      "2026-12-10"
+      "2026-12-11"
     ],
     "best": 6,
     "best_range": [
@@ -35,7 +40,7 @@
     {
       "name": "JavaScript",
       "repos": 4,
-      "bytes": 343580
+      "bytes": 344525
     },
     {
       "name": "CSS",
@@ -50,7 +55,7 @@
     {
       "name": "Python",
       "repos": 2,
-      "bytes": 176184
+      "bytes": 177893
     },
     {
       "name": "HTML",
