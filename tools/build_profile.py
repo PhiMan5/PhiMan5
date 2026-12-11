@@ -62,6 +62,14 @@ PROJECTS = {
         "stack": "REACT · TAILWIND · VITE",
         "icon": "flow",
     },
+    "rocket-league-ml-bot": {
+        "title": "ROCKET LEAGUE ML BOT",
+        "status": ("TRAINING", "#5fc8d8"),
+        "desc": "A BOT THAT TEACHES ITSELF ROCKET LEAGUE WITH REINFORCEMENT LEARNING, "
+        "PLUS A LIVE VIEW OF ITS BRAIN.",
+        "stack": "PYTHON · PYTORCH · PPO · ROCKETSIM · RLBOT",
+        "icon": "car",
+    },
 }
 
 ACTIVE_STATUS = ("LIVE", C["green"])
@@ -290,6 +298,35 @@ LOCK = [
     ".OOOOOOOO.",
 ]
 LOCK_COLORS = {"g": "#9a93b5", "Y": C["gold"], "W": C["gold_light"], "k": C["panel_dark"], "O": C["gold_dark"]}
+
+CAR = [
+    "....CCCCC.....",
+    "...CWWWWWCC...",
+    ".CCCCCCCCCCCC.",
+    "CCCCCCCCCCCCCY",
+    "CDDDDDDDDDDDDC",
+    ".TTT......TTT.",
+    ".THT......THT.",
+    ".TTT......TTT.",
+]
+CAR_COLORS = {
+    "C": "#3b82f6", "D": "#1d4ed8", "W": "#bfe3ff", "Y": C["gold_light"],
+    "T": "#6b6585", "H": "#c9c3dd",
+}
+BOOST_A = ["..Y", ".OY", "OOY"]
+BOOST_B = ["...", "OYY", ".OY"]
+BOOST_COLORS = {"O": "#e0562f", "Y": C["gold_light"]}
+BALL = [
+    "..WWWW..",
+    ".WWGGWW.",
+    "WWGWWGWW",
+    "WGWWWWGW",
+    "WGWWWWGW",
+    "WWGWWGWW",
+    ".WWGGWW.",
+    "..WWWW..",
+]
+BALL_COLORS = {"W": "#e9e4f5", "G": "#9a93b5"}
 
 CHEST = [
     ".BBBBBBBBBB.",
@@ -642,6 +679,19 @@ def quest_icon(kind, bx, by, bs):
         return "".join(out)
     if kind == "lock":
         return f'<g class="bob">{centered_sprite(LOCK, LOCK_COLORS, bx, by, bs, bs, 6)}</g>'
+    if kind == "car":
+        px = 6
+        sw, sh = sprite_size(CAR, px)
+        cx, cy = bx + (bs - sw) // 2 + 10, by + bs - sh - 14
+        out = [sprite(CAR, cx, cy, px, CAR_COLORS)]
+        for rows_, vals in ((BOOST_A, "1;0"), (BOOST_B, "0;1")):
+            out.append(
+                f'<g opacity="{vals[0]}">{sprite(rows_, cx - 3 * px, cy + 2 * px, px, BOOST_COLORS)}'
+                f'<animate attributeName="opacity" values="{vals}" calcMode="discrete" dur="0.3s" '
+                'repeatCount="indefinite"/></g>'
+            )
+        out.append(f'<g class="bob">{sprite(BALL, bx + bs - 42, by + 12, 4, BALL_COLORS)}</g>')
+        return f'<g class="fl">{"".join(out[:3])}</g>{out[3]}'
     if kind == "chest":
         return f'<g class="bob">{centered_sprite(CHEST, CHEST_COLORS, bx, by, bs, bs, 6)}</g>'
     raise ValueError(kind)
@@ -857,6 +907,13 @@ def build_logbook(lb):
     return label
 
 
+def file_version(name):
+    import hashlib
+
+    with open(os.path.join(OUT, name), "rb") as f:
+        return hashlib.md5(f.read()).hexdigest()[:8]
+
+
 def update_readme(cards):
     start, end = "<!-- QUESTS:START -->", "<!-- QUESTS:END -->"
     lines = []
@@ -893,11 +950,16 @@ def main():
     lb_label = build_logbook(state.get("logbook"))
     with open(README, encoding="utf-8") as f:
         text = f.read()
-    text = re.sub(r'(<img src="assets/logbook\.svg" alt=")[^"]*(")', lambda m: m.group(1) + lb_label + m.group(2), text)
-    text = re.sub(r'(<img src="assets/inventory\.svg" alt=")[^"]*(")', lambda m: m.group(1) + inv_label + m.group(2), text)
+    text = re.sub(r'(<img src="assets/logbook\.svg(?:\?v=[0-9a-f]*)?" alt=")[^"]*(")', lambda m: m.group(1) + lb_label + m.group(2), text)
+    text = re.sub(r'(<img src="assets/inventory\.svg(?:\?v=[0-9a-f]*)?" alt=")[^"]*(")', lambda m: m.group(1) + inv_label + m.group(2), text)
+    build_footer()
+    text = re.sub(
+        r'src="assets/([\w.-]+\.svg)(\?v=[0-9a-f]*)?"',
+        lambda m: f'src="assets/{m.group(1)}?v={file_version(m.group(1))}"',
+        text,
+    )
     with open(README, "w", encoding="utf-8") as f:
         f.write(text)
-    build_footer()
 
 
 if __name__ == "__main__":
