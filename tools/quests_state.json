@@ -1,8 +1,12 @@
 {
   "quests": [
     {
+      "secret": true,
+      "pushed_at": "2026-12-12T00:41:43Z"
+    },
+    {
       "secret": false,
-      "pushed_at": "2026-12-11T14:38:54Z",
+      "pushed_at": "2026-12-11T18:38:46Z",
       "name": "rocket-league-ml-bot",
       "description": null,
       "language": "Python",
@@ -11,41 +15,37 @@
     },
     {
       "secret": true,
-      "pushed_at": "2026-12-10T12:22:16Z"
+      "pushed_at": "2026-12-11T16:50:16Z"
     },
     {
       "secret": true,
       "pushed_at": "2026-12-08T17:10:10Z"
-    },
-    {
-      "secret": true,
-      "pushed_at": "2026-11-30T13:39:19Z"
     }
   ],
   "logbook": {
-    "total": 234,
-    "current": 6,
+    "total": 265,
+    "current": 7,
     "current_range": [
       "2026-12-06",
-      "2026-12-11"
+      "2026-12-12"
     ],
-    "best": 6,
+    "best": 7,
     "best_range": [
-      "2026-11-17",
-      "2026-11-22"
+      "2026-12-06",
+      "2026-12-12"
     ],
-    "updated": "2026-12-11"
+    "updated": "2026-12-12"
   },
   "languages": [
     {
       "name": "JavaScript",
-      "repos": 4,
-      "bytes": 344525
+      "repos": 5,
+      "bytes": 404144
     },
     {
       "name": "CSS",
-      "repos": 3,
-      "bytes": 32432
+      "repos": 4,
+      "bytes": 39231
     },
     {
       "name": "TypeScript",
@@ -59,8 +59,8 @@
     },
     {
       "name": "HTML",
-      "repos": 1,
-      "bytes": 11683
+      "repos": 2,
+      "bytes": 16262
     }
   ]
 }
