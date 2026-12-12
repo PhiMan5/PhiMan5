@@ -2,7 +2,11 @@
   "quests": [
     {
       "secret": true,
-      "pushed_at": "2026-12-12T00:41:43Z"
+      "pushed_at": "2026-12-12T12:53:41Z"
+    },
+    {
+      "secret": true,
+      "pushed_at": "2026-12-12T10:46:15Z"
     },
     {
       "secret": false,
@@ -15,15 +19,11 @@
     },
     {
       "secret": true,
-      "pushed_at": "2026-12-11T16:50:16Z"
-    },
-    {
-      "secret": true,
       "pushed_at": "2026-12-08T17:10:10Z"
     }
   ],
   "logbook": {
-    "total": 265,
+    "total": 300,
     "current": 7,
     "current_range": [
       "2026-12-06",
@@ -34,33 +34,33 @@
       "2026-12-06",
       "2026-12-12"
     ],
-    "updated": "2026-12-12"
+    "updated": "2026-12-13"
   },
   "languages": [
     {
       "name": "JavaScript",
       "repos": 5,
-      "bytes": 404144
+      "bytes": 595241
     },
     {
       "name": "CSS",
       "repos": 4,
-      "bytes": 39231
+      "bytes": 56357
+    },
+    {
+      "name": "Python",
+      "repos": 3,
+      "bytes": 224455
     },
     {
       "name": "TypeScript",
       "repos": 2,
-      "bytes": 1122301
-    },
-    {
-      "name": "Python",
-      "repos": 2,
-      "bytes": 177893
+      "bytes": 1125213
     },
     {
       "name": "HTML",
       "repos": 2,
-      "bytes": 16262
+      "bytes": 48171
     }
   ]
 }

@@ -10,18 +10,18 @@
 
 <!-- QUESTS:START -->
 <img src="assets/quest-1.svg?v=9bc079ae" alt="Quest 1: Private Quest (live). This quest is still secret. It will be revealed once the repo goes public." width="100%">
-<a href="https://github.com/PhiMan5/rocket-league-ml-bot"><img src="assets/quest-2.svg?v=89f1ee87" alt="Quest 2: Rocket League Ml Bot (training). A bot that teaches itself rocket league with reinforcement learning, plus a live view of its brain." width="100%"></a>
-<img src="assets/quest-3.svg?v=65c1afb2" alt="Quest 3: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
+<img src="assets/quest-2.svg?v=be0d3f78" alt="Quest 2: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
+<a href="https://github.com/PhiMan5/rocket-league-ml-bot"><img src="assets/quest-3.svg?v=cfe20015" alt="Quest 3: Rocket League Ml Bot (training). A bot that teaches itself rocket league with reinforcement learning, plus a live view of its brain." width="100%"></a>
 <img src="assets/quest-4.svg?v=d25a0268" alt="Quest 4: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
 <!-- QUESTS:END -->
 
 <img src="assets/header-inventory.svg?v=215fc7b5" alt="Inventory" width="100%">
 
-<img src="assets/inventory.svg?v=36e81391" alt="Inventory: Javascript, Css, Typescript, Python, Html, React, Vue, Vite, Tailwind, Three.Js, Blender, Git" width="100%">
+<img src="assets/inventory.svg?v=1d41aacd" alt="Inventory: Javascript, Css, Python, Typescript, Html, React, Vue, Vite, Tailwind, Three.Js, Blender, Git" width="100%">
 
 <img src="assets/header-logbook.svg?v=669bd7b3" alt="Logbook" width="100%">
 
-<img src="assets/logbook.svg?v=d9c0d47b" alt="Logbook: 265 contributions in the last year, current streak 7 days, best streak 7 days" width="100%">
+<img src="assets/logbook.svg?v=a4fd89c5" alt="Logbook: 300 contributions in the last year, current streak 7 days, best streak 7 days" width="100%">
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/PhiMan5/PhiMan5/output/contribution-snake.svg" alt="A golden snake eating the contribution graph" width="100%">
