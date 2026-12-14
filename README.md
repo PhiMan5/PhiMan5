@@ -21,7 +21,7 @@
 
 <img src="assets/header-logbook.svg?v=669bd7b3" alt="Logbook" width="100%">
 
-<img src="assets/logbook.svg?v=a4fd89c5" alt="Logbook: 300 contributions in the last year, current streak 7 days, best streak 7 days" width="100%">
+<img src="assets/logbook.svg?v=8b8079ec" alt="Logbook: 333 contributions in the last year, current streak 8 days, best streak 8 days" width="100%">
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/PhiMan5/PhiMan5/output/contribution-snake.svg" alt="A golden snake eating the contribution graph" width="100%">
