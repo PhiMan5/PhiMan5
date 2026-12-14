@@ -17,7 +17,7 @@
 
 <img src="assets/header-inventory.svg?v=215fc7b5" alt="Inventory" width="100%">
 
-<img src="assets/inventory.svg?v=1d41aacd" alt="Inventory: Javascript, Css, Python, Typescript, Html, React, Vue, Vite, Tailwind, Three.Js, Blender, Git" width="100%">
+<img src="assets/inventory.svg?v=f8590157" alt="Inventory: Typescript, Javascript, Python, Html, Css, React, Node.Js, Three.Js, Tailwind, Vite, Pytorch, Electron, Docker, Cloudflare, Claude Api, Gh Actions, Playwright, Blender, Git" width="100%">
 
 <img src="assets/header-logbook.svg?v=669bd7b3" alt="Logbook" width="100%">
 

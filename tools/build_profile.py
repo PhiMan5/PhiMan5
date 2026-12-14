@@ -139,23 +139,6 @@ def quests_from(repos):
     return out
 
 
-def languages_from(per_repo):
-    totals = {}
-    for langs in per_repo:
-        size = sum(langs.values()) or 1
-        for name, b in langs.items():
-            if b / size < LANGUAGE_MIN_SHARE:
-                continue
-            t = totals.setdefault(name, {"name": name, "repos": 0, "bytes": 0})
-            t["repos"] += 1
-            t["bytes"] += b
-    return sorted(totals.values(), key=lambda t: (-t["repos"], -t["bytes"], t["name"]))
-
-
-def fetch_languages(token, repos):
-    return languages_from(api_get(r["languages_url"], token) for r in repos)
-
-
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
@@ -219,10 +202,6 @@ def load_state():
     if token:
         repos = fetch_owned_repos(token)
         state["quests"] = quests_from(repos)
-        try:
-            state["languages"] = fetch_languages(token, repos)
-        except Exception as e:
-            print(f"warnung: Sprachen nicht abrufbar ({e})")
         try:
             state["logbook"] = fetch_contributions(token)
         except Exception as e:
@@ -424,89 +403,27 @@ ICON_BOOK = [
 ]
 ICON_COLORS = {"G": C["gold"], "B": "#9a6a3a", "P": C["cream"], "D": C["muted"]}
 
-LANGUAGES = {
-    "TypeScript": ("typescript-original.svg", "TYPESCRIPT"),
-    "JavaScript": ("javascript-original.svg", "JAVASCRIPT"),
-    "Python": ("python-original.svg", "PYTHON"),
-    "Java": ("java-original.svg", "JAVA"),
-    "C": ("c-original.svg", "C"),
-    "C++": ("cplusplus-original.svg", "C++"),
-    "C#": ("csharp-original.svg", "C#"),
-    "Go": ("go-original.svg", "GO"),
-    "Rust": ("rust-original.svg", "RUST"),
-    "Kotlin": ("kotlin-original.svg", "KOTLIN"),
-    "Swift": ("swift-original.svg", "SWIFT"),
-    "Dart": ("dart-original.svg", "DART"),
-    "Ruby": ("ruby-original.svg", "RUBY"),
-    "PHP": ("php-original.svg", "PHP"),
-    "Lua": ("lua-original.svg", "LUA"),
-    "R": ("r-original.svg", "R"),
-    "Scala": ("scala-original.svg", "SCALA"),
-    "Haskell": ("haskell-original.svg", "HASKELL"),
-    "Elixir": ("elixir-original.svg", "ELIXIR"),
-    "Erlang": ("erlang-original.svg", "ERLANG"),
-    "Clojure": ("clojure-original.svg", "CLOJURE"),
-    "Julia": ("julia-original.svg", "JULIA"),
-    "MATLAB": ("matlab-original.svg", "MATLAB"),
-    "Perl": ("perl-original.svg", "PERL"),
-    "Shell": ("bash-plain.svg", "SHELL"),
-    "PowerShell": ("powershell-original.svg", "POWERSHELL"),
-    "HTML": ("html5-original.svg", "HTML"),
-    "CSS": ("css3-original.svg", "CSS"),
-    "SCSS": ("sass-original.svg", "SCSS"),
-    "Sass": ("sass-original.svg", "SASS"),
-    "Vue": ("vuejs-original.svg", "VUE"),
-    "Svelte": ("svelte-original.svg", "SVELTE"),
-    "Jupyter Notebook": ("jupyter-original.svg", "JUPYTER"),
-    "Dockerfile": ("docker-original.svg", "DOCKER"),
-    "Zig": ("zig-original.svg", "ZIG"),
-    "OCaml": ("ocaml-original.svg", "OCAML"),
-    "F#": ("fsharp-original.svg", "F#"),
-    "Groovy": ("groovy-original.svg", "GROOVY"),
-    "Objective-C": ("objectivec-plain.svg", "OBJ-C"),
-    "GDScript": ("godot-original.svg", "GDSCRIPT"),
-    "Solidity": ("solidity-original.svg", "SOLIDITY"),
-    "Nix": ("nixos-original.svg", "NIX"),
-    "Elm": ("elm-original.svg", "ELM"),
-    "CoffeeScript": ("coffeescript-original.svg", "COFFEE"),
-    "Fortran": ("fortran-original.svg", "FORTRAN"),
-    "CMake": ("cmake-original.svg", "CMAKE"),
-    "TeX": ("latex-original.svg", "LATEX"),
-    "Astro": ("astro-original.svg", "ASTRO"),
-    "Gleam": ("gleam-original.svg", "GLEAM"),
-    "Nim": ("nim-original.svg", "NIM"),
-    "Crystal": ("crystal-original.svg", "CRYSTAL"),
-    "V": ("vlang-original.svg", "V"),
-    "Handlebars": ("handlebars-original.svg", "HANDLEBARS"),
-}
-HIDE_LANGUAGES = set()
-LANGUAGE_MIN_SHARE = 0.05
-FIXED_ITEMS = [
+INVENTORY = [
+    ("TYPESCRIPT", "typescript-original.svg"),
+    ("JAVASCRIPT", "javascript-original.svg"),
+    ("PYTHON", "python-original.svg"),
+    ("HTML", "html5-original.svg"),
+    ("CSS", "css3-original.svg"),
     ("REACT", "react-original.svg"),
-    ("VUE", "vuejs-original.svg"),
-    ("VITE", "vitejs-original.svg"),
-    ("TAILWIND", "tailwindcss-original.svg"),
+    ("NODE.JS", "nodejs-original.svg"),
     ("THREE.JS", "threejs-original.svg"),
+    ("TAILWIND", "tailwindcss-original.svg"),
+    ("VITE", "vitejs-original.svg"),
+    ("PYTORCH", "pytorch-original.svg"),
+    ("ELECTRON", "electron-original.svg"),
+    ("DOCKER", "docker-original.svg"),
+    ("CLOUDFLARE", "cloudflare-original.svg"),
+    ("CLAUDE API", "claude-original.svg"),
+    ("GH ACTIONS", "githubactions-original.svg"),
+    ("PLAYWRIGHT", "playwright-original.svg"),
     ("BLENDER", "blender-original.svg"),
     ("GIT", "git-original.svg"),
 ]
-MAX_ITEMS = 14
-
-
-def inventory_items(languages):
-    items, seen = [], set()
-    for lang in languages:
-        if lang["name"] in HIDE_LANGUAGES:
-            continue
-        logo, label = LANGUAGES.get(lang["name"], (None, clean(lang["name"], 12)))
-        if label and label not in seen:
-            items.append((label, logo))
-            seen.add(label)
-    for label, logo in FIXED_ITEMS:
-        if label not in seen:
-            items.append((label, logo))
-            seen.add(label)
-    return items[:MAX_ITEMS]
 
 
 def is_dark(svg):
@@ -963,7 +880,7 @@ def main():
             if not n.isdigit() or int(n) > len(cards):
                 os.remove(os.path.join(OUT, f))
     update_readme(cards)
-    inv_label = build_inventory(inventory_items(state.get("languages", [])))
+    inv_label = build_inventory(INVENTORY)
     lb_label = build_logbook(state.get("logbook"))
     with open(README, encoding="utf-8") as f:
         text = f.read()

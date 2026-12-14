@@ -35,32 +35,5 @@
       "2026-12-13"
     ],
     "updated": "2026-12-14"
-  },
-  "languages": [
-    {
-      "name": "JavaScript",
-      "repos": 5,
-      "bytes": 649452
-    },
-    {
-      "name": "CSS",
-      "repos": 4,
-      "bytes": 61376
-    },
-    {
-      "name": "Python",
-      "repos": 3,
-      "bytes": 241673
-    },
-    {
-      "name": "TypeScript",
-      "repos": 2,
-      "bytes": 1128930
-    },
-    {
-      "name": "HTML",
-      "repos": 2,
-      "bytes": 51501
-    }
-  ]
+  }
 }
