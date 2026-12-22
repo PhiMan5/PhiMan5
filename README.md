@@ -11,8 +11,8 @@
 <!-- QUESTS:START -->
 <img src="assets/quest-1.svg?v=9bc079ae" alt="Quest 1: Private Quest (live). This quest is still secret. It will be revealed once the repo goes public." width="100%">
 <img src="assets/quest-2.svg?v=be0d3f78" alt="Quest 2: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
-<a href="https://github.com/PhiMan5/rocket-league-ml-bot"><img src="assets/quest-3.svg?v=cfe20015" alt="Quest 3: Rocket League Ml Bot (training). A bot that teaches itself rocket league with reinforcement learning, plus a live view of its brain." width="100%"></a>
-<img src="assets/quest-4.svg?v=d25a0268" alt="Quest 4: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
+<img src="assets/quest-3.svg?v=65c1afb2" alt="Quest 3: Private Quest (private). This quest is still secret. It will be revealed once the repo goes public." width="100%">
+<a href="https://github.com/PhiMan5/rocket-league-ml-bot"><img src="assets/quest-4.svg?v=0093067c" alt="Quest 4: Rocket League Ml Bot (training). A bot that teaches itself rocket league with reinforcement learning, plus a live view of its brain." width="100%"></a>
 <!-- QUESTS:END -->
 
 <img src="assets/header-inventory.svg?v=215fc7b5" alt="Inventory" width="100%">
@@ -21,7 +21,7 @@
 
 <img src="assets/header-logbook.svg?v=669bd7b3" alt="Logbook" width="100%">
 
-<img src="assets/logbook.svg?v=c22f7914" alt="Logbook: 624 contributions in the last year, current streak 1 days, best streak 13 days" width="100%">
+<img src="assets/logbook.svg?v=78c7f49d" alt="Logbook: 626 contributions in the last year, current streak 2 days, best streak 13 days" width="100%">
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/PhiMan5/PhiMan5/output/contribution-snake.svg" alt="A golden snake eating the contribution graph" width="100%">
