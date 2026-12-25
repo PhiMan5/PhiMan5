@@ -19,16 +19,13 @@
   ],
   "logbook": {
     "total": 682,
-    "current": 1,
-    "current_range": [
-      "2026-12-23",
-      "2026-12-23"
-    ],
+    "current": 0,
+    "current_range": null,
     "best": 13,
     "best_range": [
       "2026-12-06",
       "2026-12-18"
     ],
-    "updated": "2026-12-24"
+    "updated": "2026-12-25"
   }
 }
