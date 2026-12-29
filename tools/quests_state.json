@@ -2,7 +2,7 @@
   "quests": [
     {
       "secret": true,
-      "pushed_at": "2026-12-28T19:58:07Z"
+      "pushed_at": "2026-12-29T12:02:07Z"
     },
     {
       "secret": true,
@@ -18,11 +18,11 @@
     }
   ],
   "logbook": {
-    "total": 825,
-    "current": 3,
+    "total": 864,
+    "current": 4,
     "current_range": [
       "2026-12-26",
-      "2026-12-28"
+      "2026-12-29"
     ],
     "best": 13,
     "best_range": [
